@@ -38,8 +38,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'lucide-react'],
-          'vendor-3d': ['three'],
-          'vendor-motion': ['framer-motion'],
           'vendor-charts': ['recharts'],
           'vendor-data': ['dexie', 'dexie-react-hooks', '@supabase/supabase-js'],
         },

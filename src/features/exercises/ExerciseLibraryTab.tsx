@@ -15,7 +15,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { MuscleImpactBadges } from '../../components/shared/MuscleImpactBadges';
-import { MuscleAnatomy3D } from '../../components/shared/MuscleAnatomy3D';
+import { MuscleHeatmapSvg } from '../../components/shared/MuscleHeatmapSvg';
 
 interface ExerciseLibraryTabProps {
   exercises: Exercise[];
@@ -169,29 +169,27 @@ export function ExerciseLibraryTab({
                 </div>
               </div>
             </div>
-            <Button variant="ghost" size="sm" className="justify-start px-0 text-cyan-500" onClick={() => setDetailEx(ex)}>
-              <Info className="h-3.5 w-3.5 text-cyan-400" />
-              Xem mô phỏng cơ 3D & hướng dẫn kỹ thuật
+            <Button variant="ghost" size="sm" className="justify-start px-0" onClick={() => setDetailEx(ex)}>
+              <Info className="h-3.5 w-3.5 text-emerald-500" />
+              Xem vùng cơ & hướng dẫn kỹ thuật
             </Button>
           </Card>
         ))}
       </div>
 
-      {/* Detail Modal with 3D Interactive Muscle Activation */}
+      {/* Detail Modal */}
       <Modal
         open={detailEx !== null}
         onClose={() => setDetailEx(null)}
         title={detailEx?.nameVi ?? ''}
         subtitle={detailEx?.nameEn}
-        maxWidthClass="max-w-2xl"
       >
         {detailEx && (
           <div className="space-y-4">
-            <MuscleAnatomy3D
+            <MuscleHeatmapSvg
               mode="exercise"
               primaryMuscle={detailEx.primaryMuscle}
               secondaryMuscles={detailEx.secondaryMuscles}
-              heightClass="h-[300px] sm:h-[340px]"
             />
             <div className="space-y-2">
               <MuscleImpactBadges exercise={detailEx} />

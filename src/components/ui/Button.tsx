@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'amber' | 'cyber';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'amber';
 type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -11,17 +11,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
-    'bg-gradient-to-r from-emerald-500 to-cyan-400 hover:from-emerald-400 hover:to-cyan-300 active:scale-[0.98] text-slate-950 font-bold shadow-md shadow-cyan-500/20',
-  cyber:
-    'bg-gradient-to-r from-cyan-500 via-sky-400 to-violet-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-extrabold shadow-md shadow-cyan-500/25',
+    'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-semibold shadow-sm shadow-emerald-500/20',
   secondary:
-    'bg-slate-200/80 hover:bg-slate-300/80 active:scale-[0.98] text-slate-900 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 dark:text-slate-100 border border-slate-300/70 dark:border-cyan-500/25 font-semibold',
+    'bg-slate-200/80 hover:bg-slate-300/80 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 border border-slate-300/70 dark:border-slate-700/80 font-medium',
   ghost:
-    'bg-transparent hover:bg-slate-200/70 dark:hover:bg-cyan-500/10 text-slate-700 dark:text-slate-300 font-semibold',
+    'bg-transparent hover:bg-slate-200/70 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-medium',
   danger:
-    'bg-rose-500/15 hover:bg-rose-500/25 active:scale-[0.98] text-rose-600 dark:text-rose-300 border border-rose-500/35 font-semibold',
+    'bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-medium',
   amber:
-    'bg-gradient-to-r from-amber-500 to-orange-400 hover:brightness-110 active:scale-[0.98] text-slate-950 font-bold shadow-md shadow-amber-500/20',
+    'bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shadow-sm shadow-amber-500/20',
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
@@ -40,7 +38,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 transition-all disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 transition-colors disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...rest}
     >
       {children}

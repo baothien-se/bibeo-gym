@@ -20,7 +20,7 @@ import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { MuscleImpactBadges } from './MuscleImpactBadges';
-import { MuscleAnatomy3D } from './MuscleAnatomy3D';
+import { MuscleHeatmapSvg } from './MuscleHeatmapSvg';
 
 interface DayInspectorModalProps {
   open: boolean;
@@ -49,7 +49,7 @@ export function DayInspectorModal({
   onMarkDayBusy,
   onDeleteWorkout,
 }: DayInspectorModalProps) {
-  const [inspect3DEx, setInspect3DEx] = useState<Exercise | null>(null);
+  const [inspectEx, setInspectEx] = useState<Exercise | null>(null);
 
   if (!date) return null;
 
@@ -66,7 +66,6 @@ export function DayInspectorModal({
     (w) => !w.deletedAt && toDateKey(new Date(w.completedAt)) === dateKey
   );
 
-  // Resolve planned workout for this date (adapted plan applies if same ISO week)
   const adaptedDay =
     schedule.adaptedWeekKey === weekKey && schedule.adaptedPlan
       ? schedule.adaptedPlan.days.find((d) => d.dayIndex === dayIdx)
@@ -89,21 +88,20 @@ export function DayInspectorModal({
     <Modal
       open={open}
       onClose={() => {
-        setInspect3DEx(null);
+        setInspectEx(null);
         onClose();
       }}
       title={dateDisplay}
       subtitle={
         relation === 'past'
-          ? 'Xem lại lịch sử & bài tập ngày đã qua'
+          ? 'Xem lại lịch sử & bài tập ngày trước'
           : relation === 'today'
-            ? 'Nhiệm vụ phó bản hôm nay'
-            : 'Xem trước giáo án & nhóm cơ ngày sắp tới'
+            ? 'Kế hoạch tập luyện hôm nay'
+            : 'Xem trước bài tập & nhóm cơ ngày sắp tới'
       }
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
-        {/* Status Banner */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={relation === 'today' ? 'emerald' : relation === 'future' ? 'sky' : 'slate'}>
@@ -114,9 +112,7 @@ export function DayInspectorModal({
                   ? 'Hôm nay'
                   : 'Ngày sắp tới'}
             </Badge>
-            {adaptedDay?.isModified && (
-              <Badge tone="sky">Lịch bù đã tối ưu</Badge>
-            )}
+            {adaptedDay?.isModified && <Badge tone="sky">Lịch bù đã tối ưu</Badge>}
           </div>
 
           {weekKey === currentWeekKey &&
@@ -132,33 +128,31 @@ export function DayInspectorModal({
                   onMarkDayBusy(dayIdx);
                 }}
               >
-                <Coffee className="h-3.5 w-3.5 text-amber-400" />
+                <Coffee className="h-3.5 w-3.5 text-amber-500" />
                 Báo bận ngày này & Tính lịch bù
               </Button>
             )}
         </div>
 
-        {/* Inline 3D Exercise Muscle Inspector if toggled */}
-        {inspect3DEx && (
-          <div className="space-y-2">
+        {/* Inline Muscle Visual Inspector */}
+        {inspectEx && (
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#232D3F] dark:bg-[#0B0F17]">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-bold text-cyan-400">
-                SOI GIẢI PHẪU 3D: {inspect3DEx.nameVi} ({inspect3DEx.nameEn})
+              <div className="text-xs font-bold">
+                Vùng cơ tác động: {inspectEx.nameVi} ({inspectEx.nameEn})
               </div>
               <button
                 type="button"
-                onClick={() => setInspect3DEx(null)}
-                className="text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                onClick={() => setInspectEx(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
-                Ẩn 3D
+                Đóng hình
               </button>
             </div>
-            <MuscleAnatomy3D
+            <MuscleHeatmapSvg
               mode="exercise"
-              primaryMuscle={inspect3DEx.primaryMuscle}
-              secondaryMuscles={inspect3DEx.secondaryMuscles}
-              heightClass="h-[260px]"
-              compact
+              primaryMuscle={inspectEx.primaryMuscle}
+              secondaryMuscles={inspectEx.secondaryMuscles}
             />
           </div>
         )}
@@ -166,20 +160,19 @@ export function DayInspectorModal({
         {/* Section 1: Completed Workouts Logged on this Day */}
         {dayWorkouts.length > 0 && (
           <div className="space-y-3">
-            <div className="font-display text-xs font-bold tracking-wider text-emerald-500 uppercase">
+            <div className="text-xs font-bold text-emerald-600 uppercase dark:text-emerald-400">
               Đã hoàn thành ({dayWorkouts.length} buổi)
             </div>
             {dayWorkouts.map((w) => (
               <div
                 key={w.id}
-                className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-3.5"
+                className="space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-base font-extrabold">{w.name}</div>
+                    <div className="text-base font-bold">{w.name}</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {formatDuration(w.durationSeconds)} • {formatWeight(w.totalVolumeKg, unit)} • +
-                      {w.xpEarned} XP
+                      {formatDuration(w.durationSeconds)} • {formatWeight(w.totalVolumeKg, unit)}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -211,7 +204,7 @@ export function DayInspectorModal({
                     return (
                       <div
                         key={we.id}
-                        className="space-y-1.5 rounded-xl border border-slate-200 bg-white/80 p-2.5 dark:border-slate-800 dark:bg-[#080E1B]"
+                        className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-[#232D3F] dark:bg-[#0B0F17]"
                       >
                         <div className="text-sm font-bold">
                           {ex ? `${ex.nameVi} — ${ex.nameEn}` : we.exerciseId}
@@ -220,7 +213,7 @@ export function DayInspectorModal({
                           <MuscleImpactBadges
                             exercise={ex}
                             compact
-                            onInspect3D={() => setInspect3DEx(ex)}
+                            onInspectMuscles={() => setInspectEx(ex)}
                           />
                         )}
                         <div className="flex flex-wrap gap-1.5 pt-1 text-xs">
@@ -229,7 +222,7 @@ export function DayInspectorModal({
                               key={s.id}
                               className={`rounded-md px-2 py-0.5 font-semibold ${
                                 s.isPr
-                                  ? 'bg-amber-500/20 text-amber-500'
+                                  ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
                                   : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                               }`}
                             >
@@ -247,21 +240,21 @@ export function DayInspectorModal({
           </div>
         )}
 
-        {/* Section 2: Planned / Upcoming / Missed Exercises for this Day */}
+        {/* Section 2: Planned / Upcoming / Missed Exercises */}
         {(dayWorkouts.length === 0 || relation !== 'past') && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="font-display text-xs font-bold tracking-wider text-cyan-500 uppercase">
+                <div className="text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
                   {relation === 'past'
                     ? 'Lịch dự kiến (Chưa ghi nhận hoàn thành)'
                     : relation === 'today'
-                      ? 'Giáo án mục tiêu hôm nay'
-                      : 'Giáo án dự kiến ngày sắp tới'}
+                      ? 'Buổi tập hôm nay'
+                      : 'Buổi tập dự kiến ngày sắp tới'}
                 </div>
-                <div className="mt-0.5 text-base font-extrabold">{plannedTitle}</div>
+                <div className="mt-0.5 text-base font-bold">{plannedTitle}</div>
                 {adaptedDay?.noteVi && adaptedDay.isModified && (
-                  <p className="text-xs text-cyan-600 dark:text-cyan-300">{adaptedDay.noteVi}</p>
+                  <p className="text-xs text-sky-600 dark:text-sky-400">{adaptedDay.noteVi}</p>
                 )}
               </div>
               {plannedItems.length > 0 && (
@@ -273,8 +266,8 @@ export function DayInspectorModal({
             </div>
 
             {plannedItems.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-[#080E1B]">
-                Ngày này được xếp làm <strong>Ngày nghỉ hồi phục (Rest Day)</strong> để tổng hợp protein và tái tạo hệ thần kinh.
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500 dark:border-[#232D3F] dark:bg-[#0B0F17]">
+                Ngày này là <strong>Ngày nghỉ hồi phục (Rest Day)</strong>.
               </div>
             ) : (
               <div className="space-y-2">
@@ -284,7 +277,7 @@ export function DayInspectorModal({
                   return (
                     <div
                       key={`${item.exerciseId}-${idx}`}
-                      className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-cyan-500/20 dark:bg-[#080E1B]"
+                      className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#232D3F] dark:bg-[#0B0F17]"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -300,7 +293,7 @@ export function DayInspectorModal({
                             </div>
                           )}
                         </div>
-                        <span className="font-display shrink-0 rounded-lg bg-cyan-500/15 px-2 py-1 text-xs font-bold text-cyan-600 dark:text-cyan-300">
+                        <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           {item.targetSets}×{item.repRangeMin}-{item.repRangeMax}
                         </span>
                       </div>
@@ -309,7 +302,7 @@ export function DayInspectorModal({
                         <MuscleImpactBadges
                           exercise={ex}
                           compact
-                          onInspect3D={() => setInspect3DEx(ex)}
+                          onInspectMuscles={() => setInspectEx(ex)}
                         />
                       )}
                     </div>
@@ -317,7 +310,6 @@ export function DayInspectorModal({
                 })}
 
                 <Button
-                  variant="cyber"
                   className="w-full"
                   onClick={() => {
                     onClose();
@@ -328,8 +320,8 @@ export function DayInspectorModal({
                   {relation === 'future'
                     ? 'Tập sớm buổi này ngay'
                     : relation === 'past'
-                      ? 'Tập bù buổi đã lỡ ngay'
-                      : 'Vào Phó bản hôm nay'}
+                      ? 'Tập bù buổi đã lỡ'
+                      : 'Bắt đầu buổi tập hôm nay'}
                 </Button>
               </div>
             )}

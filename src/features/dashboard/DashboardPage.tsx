@@ -2,16 +2,10 @@ import { useMemo, useState } from 'react';
 import { Activity, Droplets, Flame, Play, Sparkles, Utensils } from 'lucide-react';
 import { calculateMuscleRecovery, suggestWorkoutForToday } from '../../domain/recoveryEngine';
 import { detectDeloadNeed } from '../../domain/overloadEngine';
-import {
-  computeRpgAttributes,
-  computeWeeklyBossRaid,
-  getLevelInfo,
-} from '../../domain/gamificationEngine';
 import { getIsoWeekKey, toDateKey } from '../../domain/calculations';
 import {
   MUSCLE_LABELS_VI,
   type AdaptedPlan,
-  type BodyMetric,
   type Exercise,
   type HydrationLog,
   type MuscleGroup,
@@ -26,9 +20,8 @@ import {
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { MuscleAnatomy3D } from '../../components/shared/MuscleAnatomy3D';
+import { MuscleHeatmapSvg } from '../../components/shared/MuscleHeatmapSvg';
 import { RpgProfileCard } from './RpgProfileCard';
-import { WeeklyBossRaidCard } from './WeeklyBossRaidCard';
 import { AdaptiveScheduleCard } from './AdaptiveScheduleCard';
 import { WeeklyQuestsCard } from './WeeklyQuestsCard';
 
@@ -38,9 +31,6 @@ interface DashboardPageProps {
   routines: Routine[];
   schedule: WeeklySchedule;
   workouts: Workout[];
-  bodyMetrics: BodyMetric[];
-  allNutritionLogs: NutritionLog[];
-  allHydrationLogs: HydrationLog[];
   todayNutrition: NutritionLog | null;
   todayHydration: HydrationLog | null;
   weeklyQuests: WeeklyQuestState | null;
@@ -52,7 +42,6 @@ interface DashboardPageProps {
   onQuickAddWater: (ml: number) => void;
   onJumpToExercisesByMuscle: (muscle: MuscleGroup) => void;
   onJumpToNutrition: () => void;
-  onJumpToWorkoutTab: () => void;
   onDeleteWorkout: (id: string) => void;
 }
 
@@ -62,9 +51,6 @@ export function DashboardPage({
   routines,
   schedule,
   workouts,
-  bodyMetrics,
-  allNutritionLogs,
-  allHydrationLogs,
   todayNutrition,
   todayHydration,
   weeklyQuests,
@@ -76,7 +62,6 @@ export function DashboardPage({
   onQuickAddWater,
   onJumpToExercisesByMuscle,
   onJumpToNutrition,
-  onJumpToWorkoutTab,
   onDeleteWorkout,
 }: DashboardPageProps) {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | null>('chest');
@@ -99,34 +84,6 @@ export function DashboardPage({
   const workoutsThisWeek = useMemo(
     () => activeWorkoutsList.filter((w) => getIsoWeekKey(new Date(w.completedAt)) === weekKey),
     [activeWorkoutsList, weekKey]
-  );
-
-  const latestBw = useMemo(() => {
-    const sorted = bodyMetrics
-      .filter((m) => !m.deletedAt && m.weightKg > 0)
-      .sort((a, b) => b.date.localeCompare(a.date));
-    return sorted[0]?.weightKg ?? 70;
-  }, [bodyMetrics]);
-
-  const levelInfo = useMemo(() => getLevelInfo(profile.rpg.totalXp), [profile.rpg.totalXp]);
-
-  const attributes = useMemo(
-    () =>
-      computeRpgAttributes(
-        activeWorkoutsList,
-        exercisesById,
-        allNutritionLogs,
-        allHydrationLogs,
-        profile,
-        latestBw,
-        now
-      ),
-    [activeWorkoutsList, exercisesById, allNutritionLogs, allHydrationLogs, profile, latestBw, now]
-  );
-
-  const bossRaid = useMemo(
-    () => computeWeeklyBossRaid(weekKey, workoutsThisWeek, levelInfo.level),
-    [weekKey, workoutsThisWeek, levelInfo.level]
   );
 
   const recovery = useMemo(
@@ -160,7 +117,6 @@ export function DashboardPage({
     <div className="space-y-5">
       <RpgProfileCard
         profile={profile}
-        attributes={attributes}
         workoutsThisWeek={workoutsThisWeek.length}
         deloadNotice={deloadStatus.recommended ? deloadStatus.reasonVi : undefined}
       />
@@ -168,8 +124,6 @@ export function DashboardPage({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left/Main Column */}
         <div className="space-y-5 xl:col-span-7">
-          <WeeklyBossRaidCard raid={bossRaid} onEnterRaid={onJumpToWorkoutTab} />
-
           <AdaptiveScheduleCard
             schedule={schedule}
             routinesById={routinesById}
@@ -195,18 +149,18 @@ export function DashboardPage({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Flame className="h-4 w-4 text-amber-500" />
-                  <h3 className="text-sm font-bold">Năng lượng hôm nay</h3>
+                  <h3 className="text-sm font-bold">Dinh dưỡng hôm nay</h3>
                 </div>
                 <button
                   type="button"
                   onClick={onJumpToNutrition}
-                  className="text-xs font-bold text-cyan-500 hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400 cursor-pointer"
                 >
                   Ghi bữa ăn →
                 </button>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="font-display text-xl font-black">
+                <span className="text-xl font-extrabold">
                   {Math.round(todayCalories)}
                   <span className="text-xs font-medium text-slate-500">
                     {' '}
@@ -217,7 +171,7 @@ export function DashboardPage({
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all"
+                  className="h-full rounded-full bg-amber-500 transition-all"
                   style={{ width: `${calPct}%` }}
                 />
               </div>
@@ -230,12 +184,12 @@ export function DashboardPage({
             <Card className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Droplets className="h-4 w-4 text-cyan-400" />
-                  <h3 className="text-sm font-bold">Hồi lực nước uống</h3>
+                  <Droplets className="h-4 w-4 text-sky-400" />
+                  <h3 className="text-sm font-bold">Nước uống hôm nay</h3>
                 </div>
-                <span className="font-display text-xs font-black text-cyan-400">{waterPct}%</span>
+                <span className="text-xs font-bold text-sky-500">{waterPct}%</span>
               </div>
-              <div className="font-display text-xl font-black">
+              <div className="text-xl font-extrabold">
                 {waterMl.toLocaleString('vi-VN')}
                 <span className="text-xs font-medium text-slate-500">
                   {' '}
@@ -244,7 +198,7 @@ export function DashboardPage({
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all"
+                  className="h-full rounded-full bg-sky-400 transition-all"
                   style={{ width: `${waterPct}%` }}
                 />
               </div>
@@ -260,36 +214,43 @@ export function DashboardPage({
           </div>
         </div>
 
-        {/* Right Column: Interactive 3D Sculpted Muscle Anatomy + "Hôm nay tập gì?" */}
+        {/* Right Column: Clean Muscle Recovery Heatmap + "Hôm nay tập gì?" */}
         <div className="space-y-5 xl:col-span-5">
           <Card className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-cyan-400" />
-                  <h2 className="font-display text-sm font-black tracking-wide uppercase sm:text-base">
-                    Giải phẫu Cơ bắp 3D
-                  </h2>
-                </div>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Xoay 360° & chạm trực tiếp từng bó cơ để soi độ hồi phục thực tế
-                </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-emerald-500" />
+                <h2 className="text-base font-bold">Bản đồ Phục hồi Cơ bắp</h2>
               </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Chạm trực tiếp vào từng nhóm cơ để kiểm tra độ sẵn sàng
+              </p>
             </div>
 
-            <MuscleAnatomy3D
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Sẵn sàng (≥80%)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Đang hồi (40–79%)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Đang mỏi (&lt;40%)
+              </span>
+            </div>
+
+            <MuscleHeatmapSvg
               mode="recovery"
               recovery={recovery}
               selectedMuscle={selectedMuscle}
               onSelectMuscle={setSelectedMuscle}
-              heightClass="h-[370px] sm:h-[420px]"
             />
 
             {selectedInfo && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-cyan-500/25 bg-slate-50 p-3 dark:bg-[#070C17]">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#232D3F] dark:bg-[#0B0F17]">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-extrabold">
+                    <span className="text-sm font-bold">
                       {MUSCLE_LABELS_VI[selectedInfo.muscle]}
                     </span>
                     <Badge
@@ -308,7 +269,7 @@ export function DashboardPage({
                     7 ngày qua: {selectedInfo.setsLast7Days} set •{' '}
                     {selectedInfo.hoursToFullRecovery > 0
                       ? `Còn ~${selectedInfo.hoursToFullRecovery}h hồi 100%`
-                      : 'Sẵn sàng chiến đấu 100%'}
+                      : 'Sẵn sàng tập nặng'}
                   </div>
                 </div>
                 <Button
@@ -321,20 +282,18 @@ export function DashboardPage({
               </div>
             )}
 
-            {/* Smart "Hôm nay tập gì?" Dungeon Recommendation */}
-            <div className="rounded-xl border border-cyan-500/35 bg-gradient-to-br from-cyan-500/12 via-emerald-500/10 to-violet-500/10 p-3.5">
-              <div className="font-display flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-cyan-600 uppercase dark:text-cyan-300">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="h-4 w-4" />
-                [SYSTEM QUEST] Gợi ý Phó bản hôm nay
+                Hôm nay tập gì? (Theo độ hồi phục)
               </div>
-              <div className="mt-1 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+              <div className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                 {todaySuggestion.title}
               </div>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                 {todaySuggestion.reasonVi}
               </p>
               <Button
-                variant="cyber"
                 size="sm"
                 className="mt-3 w-full"
                 onClick={() =>
@@ -352,7 +311,7 @@ export function DashboardPage({
                 }
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                Vào phó bản gợi ý ({todaySuggestion.exercises.length} bài)
+                Tập ngay buổi gợi ý ({todaySuggestion.exercises.length} bài)
               </Button>
             </div>
           </Card>

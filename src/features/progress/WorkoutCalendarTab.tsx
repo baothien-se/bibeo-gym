@@ -96,7 +96,7 @@ export function WorkoutCalendarTab({
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <div className="text-center">
-            <h3 className="font-display text-sm font-black uppercase">
+            <h3 className="text-sm font-extrabold">
               Tháng {viewMonth + 1} / {viewYear}
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -175,8 +175,8 @@ export function WorkoutCalendarTab({
 
       {/* Recent Workouts List */}
       <Card className="space-y-3 lg:col-span-5">
-        <h3 className="font-display text-sm font-black uppercase">
-          Nhật ký phó bản gần đây ({validWorkouts.length})
+        <h3 className="text-sm font-bold">
+          Lịch sử buổi tập gần đây ({validWorkouts.length})
         </h3>
         {validWorkouts.length === 0 ? (
           <p className="py-6 text-center text-xs text-slate-500">

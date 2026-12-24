@@ -135,7 +135,7 @@ export function RoutineBuilderTab({
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-xs dark:bg-[#070C17]">
+                <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-xs dark:bg-[#0B0F17]">
                   {r.exercises.map((re, idx) => {
                     const ex = exercisesById[re.exerciseId];
                     return (
@@ -144,7 +144,7 @@ export function RoutineBuilderTab({
                           <span className="truncate font-bold">
                             {idx + 1}. {ex?.nameVi ?? re.exerciseId}
                           </span>
-                          <span className="shrink-0 font-semibold text-cyan-500">
+                          <span className="shrink-0 font-semibold text-slate-500">
                             {re.targetSets}×{re.repRangeMin}-{re.repRangeMax} • {re.restSeconds}s
                           </span>
                         </div>

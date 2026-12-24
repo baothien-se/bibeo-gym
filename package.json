@@ -13,15 +13,12 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
-    "@types/three": "^0.188.0",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
-    "framer-motion": "^15.0.3",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "recharts": "^2.15.3",
-    "three": "^0.188.0"
+    "recharts": "^2.15.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.4",

@@ -91,7 +91,7 @@ describe('AdaptiveScheduleCard', () => {
     // Click upcoming Friday (T6 — 25/12)
     fireEvent.click(screen.getByTitle(/Thứ 6/i));
     expect(screen.getByText(/Upper Body/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/CHÍNH:/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/PHỤ:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Cơ chính:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Cơ phụ:/i).length).toBeGreaterThan(0);
   });
 });

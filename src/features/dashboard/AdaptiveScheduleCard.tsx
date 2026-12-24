@@ -76,7 +76,6 @@ export function AdaptiveScheduleCard({
   const todayIdx = getMondayDayIndex(now);
   const todayKey = toDateKey(now);
 
-  // Allow navigating to past weeks (-N) and future weeks (+N)
   const [weekOffset, setWeekOffset] = useState(0);
   const [previewPlan, setPreviewPlan] = useState<AdaptedPlan | null>(null);
   const [inspectedDate, setInspectedDate] = useState<Date | null>(null);
@@ -123,7 +122,6 @@ export function AdaptiveScheduleCard({
       ? schedule.adaptedPlan
       : null;
 
-  // Auto-detect missed scheduled day earlier in CURRENT week
   const autoMissedDayIdx = useMemo(() => {
     if (currentWeekAdaptedPlan) return null;
     for (let d = todayIdx - 1; d >= 0; d--) {
@@ -165,19 +163,16 @@ export function AdaptiveScheduleCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-cyan-400" />
-            <h2 className="font-display text-sm font-black tracking-wide uppercase sm:text-base">
-              Lịch Phó Bản Tuần ({viewedWeekKey})
-            </h2>
+            <CalendarClock className="h-5 w-5 text-emerald-500" />
+            <h2 className="text-base font-bold">Lịch tập tuần ({viewedWeekKey})</h2>
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Chạm bất kỳ ngày nào (ngày trước, hôm nay hoặc ngày sau) để xem chi tiết bài tập & nhóm cơ
+            Chạm vào bất kỳ ngày nào (ngày trước, hôm nay hoặc ngày sau) để xem chi tiết bài tập & nhóm cơ
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Week Switcher (Past / Current / Future Weeks) */}
-          <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-cyan-500/25 dark:bg-[#070C17]">
+          <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-[#232D3F] dark:bg-[#0B0F17]">
             <button
               type="button"
               aria-label="Tuần trước"
@@ -189,7 +184,7 @@ export function AdaptiveScheduleCard({
             <button
               type="button"
               onClick={() => setWeekOffset(0)}
-              className="px-2 text-[11px] font-bold text-slate-700 dark:text-cyan-300 cursor-pointer"
+              className="px-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               {weekOffset === 0
                 ? 'Tuần này'
@@ -219,24 +214,23 @@ export function AdaptiveScheduleCard({
               size="sm"
               onClick={() => openRecalculateForDay(todayIdx)}
             >
-              <Coffee className="h-3.5 w-3.5 text-amber-400" />
+              <Coffee className="h-3.5 w-3.5 text-amber-500" />
               Hôm nay bận / Nghỉ 1 ngày
             </Button>
           )}
         </div>
       </div>
 
-      {/* Auto-detected missed day earlier this week */}
       {weekOffset === 0 && autoMissedDayIdx !== null && (
-        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/12 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
             <div>
-              <strong>Phát hiện lỡ buổi {DAY_FULL_LABELS_VI[autoMissedDayIdx]}:</strong> Chưa tập{' '}
+              <strong>Phát hiện lỡ buổi {DAY_FULL_LABELS_VI[autoMissedDayIdx]}:</strong> Bạn chưa tập{' '}
               <span className="font-semibold">
                 {routinesById[schedule.days[autoMissedDayIdx] ?? '']?.name ?? 'buổi đã lên lịch'}
               </span>
-              . Tính lại lịch tuần để bảo toàn tăng cơ ngay?
+              . Tự động tính lại các buổi còn lại trong tuần để không mất đà tăng cơ?
             </div>
           </div>
           <Button
@@ -251,12 +245,11 @@ export function AdaptiveScheduleCard({
         </div>
       )}
 
-      {/* Active adapted plan banner */}
       {activeAdaptedPlan && (
-        <div className="rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-3 text-xs">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="emerald">
-              Lịch bù đang bật • Bảo toàn {activeAdaptedPlan.preservationScore}% tăng trưởng
+              Đang áp dụng lịch bù • Bảo toàn {activeAdaptedPlan.preservationScore}% tăng trưởng
             </Badge>
             <Badge tone="sky">
               {activeAdaptedPlan.coveredMusclesCount}/{activeAdaptedPlan.totalTargetMusclesCount}{' '}
@@ -267,7 +260,7 @@ export function AdaptiveScheduleCard({
         </div>
       )}
 
-      {/* 7-day Interactive Strip — Click ANY Past, Today, or Future Day */}
+      {/* 7-day strip */}
       <div className="grid grid-cols-7 gap-1.5">
         {DAY_LABELS_VI.map((dayLabel, idx) => {
           const cellDate = viewedWeekDates[idx];
@@ -286,30 +279,30 @@ export function AdaptiveScheduleCard({
               type="button"
               onClick={() => setInspectedDate(cellDate)}
               title={`Xem chi tiết ${DAY_FULL_LABELS_VI[idx]} (${cellDate.toLocaleDateString('vi-VN')})`}
-              className={`group flex min-h-[74px] flex-col items-center justify-center rounded-xl border p-1.5 text-center transition hover:scale-[1.03] cursor-pointer ${
+              className={`flex min-h-[72px] flex-col items-center justify-center rounded-xl border p-1.5 text-center transition hover:border-emerald-500/60 cursor-pointer ${
                 isToday
-                  ? 'border-cyan-400 bg-cyan-500/15 ring-1 ring-cyan-400/40'
+                  ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40'
                   : done
-                    ? 'border-emerald-500/45 bg-emerald-500/12'
+                    ? 'border-emerald-500/35 bg-emerald-500/10'
                     : isMissed
                       ? 'border-amber-500/40 bg-amber-500/10'
-                      : 'border-slate-200 bg-slate-50 hover:border-cyan-400/50 dark:border-cyan-500/15 dark:bg-[#070C17]'
+                      : 'border-slate-200 bg-slate-50 dark:border-[#232D3F] dark:bg-[#0B0F17]'
               }`}
             >
-              <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                 {dayLabel}
               </span>
-              <span className="text-[10px] font-semibold text-slate-400">
+              <span className="text-[10px] text-slate-400">
                 {cellDate.getDate()}/{cellDate.getMonth() + 1}
               </span>
               <div className="mt-1">
                 {done ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                 ) : hasWorkout ? (
                   <span
                     className={`inline-block h-2.5 w-2.5 rounded-full ${
                       adaptedDay?.isModified
-                        ? 'bg-cyan-400 shadow-[0_0_8px_#00F0FF]'
+                        ? 'bg-sky-400'
                         : isMissed
                           ? 'bg-amber-400'
                           : 'bg-emerald-500/75'
@@ -320,7 +313,7 @@ export function AdaptiveScheduleCard({
                 )}
               </div>
               {adaptedDay?.isModified && hasWorkout && (
-                <span className="mt-0.5 text-[9px] font-black text-cyan-400">BÙ</span>
+                <span className="mt-0.5 text-[9px] font-bold text-sky-500">Bù</span>
               )}
             </button>
           );
@@ -328,12 +321,12 @@ export function AdaptiveScheduleCard({
       </div>
 
       {/* Today's Action Row */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-cyan-500/20 dark:bg-[#070C17]">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-[#232D3F] dark:bg-[#0B0F17]">
         <div>
-          <div className="font-display text-[10px] font-bold tracking-widest text-cyan-500 uppercase">
-            NHIỆM VỤ HÔM NAY ({DAY_FULL_LABELS_VI[todayIdx]})
+          <div className="text-[11px] font-semibold text-slate-500 uppercase dark:text-slate-400">
+            Hôm nay ({DAY_FULL_LABELS_VI[todayIdx]})
           </div>
-          <div className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+          <div className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">
             {todayTitle}
           </div>
           {todayExercises.length > 0 && (
@@ -350,18 +343,16 @@ export function AdaptiveScheduleCard({
           </Button>
           {todayExercises.length > 0 && (
             <Button
-              variant="cyber"
               size="sm"
               onClick={() => onStartDayWorkout(todayTitle, todayRoutineId, todayExercises)}
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              {todayCompleted ? 'Tập thêm' : 'Vào Phó bản'}
+              {todayCompleted ? 'Tập thêm' : 'Bắt đầu tập'}
             </Button>
           )}
         </div>
       </div>
 
-      {/* Day Inspector Modal (Past / Today / Future) */}
       <DayInspectorModal
         open={inspectedDate !== null}
         onClose={() => setInspectedDate(null)}
@@ -376,7 +367,6 @@ export function AdaptiveScheduleCard({
         onDeleteWorkout={onDeleteWorkout}
       />
 
-      {/* Preview Modal for Adaptive Recalculated Weekly Plan */}
       <Modal
         open={previewPlan !== null}
         onClose={() => setPreviewPlan(null)}
@@ -391,15 +381,15 @@ export function AdaptiveScheduleCard({
         {previewPlan && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-3">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
                 <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                   Bảo toàn tăng trưởng
                 </div>
-                <div className="font-display mt-0.5 text-2xl font-black text-emerald-500">
+                <div className="mt-0.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
                   {previewPlan.preservationScore}%
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-cyan-500/20 dark:bg-[#070C17]">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#232D3F] dark:bg-[#0B0F17]">
                 <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Chiến lược tối ưu
                 </div>
@@ -411,7 +401,7 @@ export function AdaptiveScheduleCard({
                       : 'Chuyển ưu tiên Thứ 2'}
                 </div>
               </div>
-              <div className="col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-1 dark:border-cyan-500/20 dark:bg-[#070C17]">
+              <div className="col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-1 dark:border-[#232D3F] dark:bg-[#0B0F17]">
                 <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Nhóm cơ đủ kích thích
                 </div>
@@ -438,8 +428,8 @@ export function AdaptiveScheduleCard({
                       key={d.dayIndex}
                       className={`rounded-xl border p-3 ${
                         d.isModified
-                          ? 'border-cyan-500/45 bg-cyan-500/10'
-                          : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#070C17]'
+                          ? 'border-sky-500/40 bg-sky-500/10'
+                          : 'border-slate-200 bg-slate-50 dark:border-[#232D3F] dark:bg-[#0B0F17]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -471,7 +461,7 @@ export function AdaptiveScheduleCard({
             </div>
 
             {previewPlan.nextWeekPriorityMuscles.length > 0 && (
-              <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
                 <div className="font-bold text-amber-700 dark:text-amber-300">
                   Ưu tiên Thứ 2 tuần sau:{' '}
                   {previewPlan.nextWeekPriorityMuscles.map((m) => MUSCLE_LABELS_VI[m]).join(', ')}
@@ -498,7 +488,6 @@ export function AdaptiveScheduleCard({
                 Để sau
               </Button>
               <Button
-                variant="cyber"
                 onClick={() => {
                   onApplyPlan(previewPlan);
                   setPreviewPlan(null);
