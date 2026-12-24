@@ -32,7 +32,9 @@ describe('AdaptiveScheduleCard', () => {
         schedule={schedule}
         routinesById={routinesById}
         exercisesById={exercisesById}
+        allWorkouts={[]}
         workoutsInCurrentWeek={[]}
+        unit="kg"
         streakShields={1}
         now={monday}
         onStartDayWorkout={() => {}}
@@ -49,5 +51,47 @@ describe('AdaptiveScheduleCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Áp dụng cho tuần này/i }));
     expect(onApplyPlan).toHaveBeenCalledTimes(1);
     expect(onApplyPlan.mock.calls[0][0].strategy).toBe('shift');
+  });
+
+  it('allows inspecting future day workouts with primary and secondary muscles', () => {
+    const exercisesById = Object.fromEntries(SEED_EXERCISES.map((e) => [e.id, e]));
+    const routinesById = Object.fromEntries(SEED_ROUTINES.map((r) => [r.id, r]));
+    const monday = new Date(2026, 11, 21, 10, 0, 0);
+    const schedule: WeeklySchedule = {
+      id: 'default-schedule',
+      updatedAt: '2026-12-20T00:00:00Z',
+      days: {
+        0: 'rt-ppl-push',
+        1: 'rt-ppl-pull',
+        2: 'rt-ppl-legs',
+        3: null,
+        4: 'rt-upper-a',
+        5: 'rt-lower-a',
+        6: null,
+      },
+    };
+
+    render(
+      <AdaptiveScheduleCard
+        schedule={schedule}
+        routinesById={routinesById}
+        exercisesById={exercisesById}
+        allWorkouts={[]}
+        workoutsInCurrentWeek={[]}
+        unit="kg"
+        streakShields={1}
+        now={monday}
+        onStartDayWorkout={() => {}}
+        onApplyPlan={() => {}}
+        onRevertPlan={() => {}}
+        onUseStreakShield={() => {}}
+      />
+    );
+
+    // Click upcoming Friday (T6 — 25/12)
+    fireEvent.click(screen.getByTitle(/Thứ 6/i));
+    expect(screen.getByText(/Upper Body/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/CHÍNH:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PHỤ:/i).length).toBeGreaterThan(0);
   });
 });

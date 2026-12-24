@@ -14,6 +14,8 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { MuscleImpactBadges } from '../../components/shared/MuscleImpactBadges';
+import { MuscleAnatomy3D } from '../../components/shared/MuscleAnatomy3D';
 
 interface ExerciseLibraryTabProps {
   exercises: Exercise[];
@@ -159,37 +161,46 @@ export function ExerciseLibraryTab({
                   </button>
                 )}
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                <Badge tone="emerald">{MUSCLE_LABELS_VI[ex.primaryMuscle]}</Badge>
-                <Badge tone="slate">{EQUIPMENT_LABELS_VI[ex.equipment]}</Badge>
-                {ex.isCompound && <Badge tone="sky">Đa khớp</Badge>}
+              <div className="mt-2.5 space-y-1.5">
+                <MuscleImpactBadges exercise={ex} compact />
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge tone="slate">{EQUIPMENT_LABELS_VI[ex.equipment]}</Badge>
+                  {ex.isCompound && <Badge tone="sky">Đa khớp (Compound)</Badge>}
+                </div>
               </div>
             </div>
-            <Button variant="ghost" size="sm" className="justify-start px-0" onClick={() => setDetailEx(ex)}>
-              <Info className="h-3.5 w-3.5 text-emerald-500" />
-              Xem hướng dẫn kỹ thuật
+            <Button variant="ghost" size="sm" className="justify-start px-0 text-cyan-500" onClick={() => setDetailEx(ex)}>
+              <Info className="h-3.5 w-3.5 text-cyan-400" />
+              Xem mô phỏng cơ 3D & hướng dẫn kỹ thuật
             </Button>
           </Card>
         ))}
       </div>
 
-      {/* Detail Modal */}
+      {/* Detail Modal with 3D Interactive Muscle Activation */}
       <Modal
         open={detailEx !== null}
         onClose={() => setDetailEx(null)}
         title={detailEx?.nameVi ?? ''}
         subtitle={detailEx?.nameEn}
+        maxWidthClass="max-w-2xl"
       >
         {detailEx && (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Badge tone="emerald">Nhóm cơ chính: {MUSCLE_LABELS_VI[detailEx.primaryMuscle]}</Badge>
-              <Badge tone="slate">{EQUIPMENT_LABELS_VI[detailEx.equipment]}</Badge>
-              {detailEx.secondaryMuscles.map((sm) => (
-                <Badge key={sm} tone="sky">
-                  Phụ: {MUSCLE_LABELS_VI[sm]}
+            <MuscleAnatomy3D
+              mode="exercise"
+              primaryMuscle={detailEx.primaryMuscle}
+              secondaryMuscles={detailEx.secondaryMuscles}
+              heightClass="h-[300px] sm:h-[340px]"
+            />
+            <div className="space-y-2">
+              <MuscleImpactBadges exercise={detailEx} />
+              <div className="flex flex-wrap gap-1.5">
+                <Badge tone="slate">Dụng cụ: {EQUIPMENT_LABELS_VI[detailEx.equipment]}</Badge>
+                <Badge tone={detailEx.isCompound ? 'sky' : 'slate'}>
+                  {detailEx.isCompound ? 'Bài đa khớp (Compound)' : 'Bài cô lập (Isolation)'}
                 </Badge>
-              ))}
+              </div>
             </div>
             <div className="space-y-2">
               <div className="text-xs font-bold text-slate-500 uppercase dark:text-slate-400">

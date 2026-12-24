@@ -103,6 +103,8 @@ function BibeoGymAppInner() {
   const activeWorkout = useLiveQuery(() => db.active_workout.get('current'), []) ?? null;
   const bodyMetrics = useLiveQuery(() => db.body_metrics.toArray(), []) ?? [];
   const customFoods = useLiveQuery(() => db.custom_foods.toArray(), []) ?? [];
+  const allNutritionLogs = useLiveQuery(() => db.nutrition_logs.toArray(), []) ?? [];
+  const allHydrationLogs = useLiveQuery(() => db.hydration_logs.toArray(), []) ?? [];
 
   const todayKey = toDateKey(new Date());
   const currentWeekKey = getIsoWeekKey(new Date());
@@ -241,6 +243,7 @@ function BibeoGymAppInner() {
         onTabChange={setActiveTab}
         activeWorkout={activeWorkout}
         restRemainingSeconds={restRemaining}
+        totalXp={profile.rpg.totalXp}
         onResumeWorkout={() => setActiveTab('workout')}
         onOpenPlates={() => {
           setPlatesInitWeight(undefined);
@@ -261,6 +264,9 @@ function BibeoGymAppInner() {
             routines={routines}
             schedule={schedule}
             workouts={workouts}
+            bodyMetrics={bodyMetrics}
+            allNutritionLogs={allNutritionLogs}
+            allHydrationLogs={allHydrationLogs}
             todayNutrition={todayNutrition}
             todayHydration={todayHydration}
             weeklyQuests={weeklyQuests}
@@ -269,6 +275,7 @@ function BibeoGymAppInner() {
             }
             onApplyAdaptedPlan={async (plan: AdaptedPlan) => {
               await saveWeeklySchedule(schedule.days, plan);
+              restAudio.playQuestClaim();
               toast(`Đã áp dụng lịch bù (bảo toàn ${plan.preservationScore}% tăng trưởng)!`);
             }}
             onRevertAdaptedPlan={async () => {
@@ -278,8 +285,10 @@ function BibeoGymAppInner() {
             onClaimQuest={async (questId) => {
               const res = await claimQuestReward(currentWeekKey, questId);
               if (res.shieldAdded > 0) {
+                restAudio.playPrCrit();
                 toast(`Tuyệt vời! Nhận +${res.xpAdded} XP và +1 Khiên bảo vệ chuỗi!`);
               } else if (res.xpAdded > 0) {
+                restAudio.playQuestClaim();
                 toast(`Đã nhận +${res.xpAdded} XP!`);
               }
             }}
@@ -289,6 +298,7 @@ function BibeoGymAppInner() {
             }}
             onQuickAddWater={async (ml) => {
               await addHydration(todayKey, ml, profile.nutritionGoal.waterMl);
+              restAudio.playSetHit();
               toast(`Đã ghi +${ml} ml nước uống!`);
             }}
             onJumpToExercisesByMuscle={(muscle) => {
@@ -296,6 +306,11 @@ function BibeoGymAppInner() {
               setActiveTab('exercises');
             }}
             onJumpToNutrition={() => setActiveTab('nutrition')}
+            onJumpToWorkoutTab={() => setActiveTab('workout')}
+            onDeleteWorkout={async (id) => {
+              await deleteWorkout(id);
+              toast('Đã xóa buổi tập khỏi lịch sử.', 'info');
+            }}
           />
         )}
 
@@ -317,6 +332,7 @@ function BibeoGymAppInner() {
               const res = await completeActiveWorkout(finalW);
               setRestRemaining(0);
               setSummaryData(res);
+              restAudio.playPrCrit();
               toast(`Đã lưu buổi tập (+${res.workout.xpEarned} XP)!`);
             }}
             onDiscardWorkout={async () => {
@@ -338,6 +354,8 @@ function BibeoGymAppInner() {
               platesApplyCbRef.current = onApply;
               setPlatesOpen(true);
             }}
+            onPlaySetHit={restAudio.playSetHit}
+            onPlayPrCrit={restAudio.playPrCrit}
           />
         )}
 
@@ -375,12 +393,15 @@ function BibeoGymAppInner() {
           <ProgressPage
             profile={profile}
             exercises={exercises}
+            routines={routines}
+            schedule={schedule}
             workouts={workouts}
             bodyMetrics={bodyMetrics}
             onDeleteWorkout={async (id) => {
               await deleteWorkout(id);
               toast('Đã xóa buổi tập khỏi lịch sử.', 'info');
             }}
+            onStartDayWorkout={(title, rId, items) => void startNewWorkout(title, rId, items)}
             onSaveBodyMetric={async (metric) => {
               await saveBodyMetric(metric);
               toast('Đã lưu chỉ số cơ thể!');

@@ -7,6 +7,8 @@ import {
   computeMuscleBalanceRadar,
   generateWeeklyQuests,
   evaluateWeeklyQuests,
+  getHunterRank,
+  computeWeeklyBossRaid,
 } from './gamificationEngine';
 import type { Exercise, Workout } from './types';
 
@@ -135,5 +137,28 @@ describe('gamificationEngine', () => {
       { mode: 'maintain', calories: 2300, protein: 140, carbs: 260, fat: 70, waterMl: 2500 }
     );
     expect(updated.quests.every((q) => q.completed)).toBe(true);
+  });
+
+  it('computes Hunter Ranks and Weekly Boss Raid HP damage', () => {
+    expect(getHunterRank(1).rank).toBe('E');
+    expect(getHunterRank(12).rank).toBe('A');
+    expect(getHunterRank(22).rank).toBe('MONARCH');
+
+    const w: Workout = {
+      id: 'w-boss',
+      name: 'Boss Raid',
+      startedAt: '2026-12-22T10:00:00Z',
+      completedAt: '2026-12-22T11:00:00Z',
+      durationSeconds: 3600,
+      totalVolumeKg: 30000,
+      xpEarned: 400,
+      prCount: 2,
+      updatedAt: '2026-12-22T11:00:00Z',
+      exercises: [],
+    };
+    const raid = computeWeeklyBossRaid('2026-W52', [w], 1);
+    expect(raid.damageDealtKg).toBe(30000);
+    expect(raid.defeated).toBe(true);
+    expect(raid.remainingHpKg).toBe(0);
   });
 });

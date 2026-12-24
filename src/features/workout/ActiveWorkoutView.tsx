@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Disc3,
+  Flame,
   Plus,
   Search,
   Sparkles,
@@ -37,6 +38,12 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { MuscleImpactBadges } from '../../components/shared/MuscleImpactBadges';
+import { MuscleAnatomy3D } from '../../components/shared/MuscleAnatomy3D';
+import {
+  ParticleBurstOverlay,
+  type FloatingBurstEvent,
+} from '../../components/shared/ParticleBurst';
 import { RestTimerBar } from './RestTimerBar';
 
 interface ActiveWorkoutViewProps {
@@ -56,6 +63,8 @@ interface ActiveWorkoutViewProps {
   onSkipRestTimer: () => void;
   onToggleSound: () => void;
   onOpenPlatesWithWeight: (weightDisplay: number, onApply: (w: number) => void) => void;
+  onPlaySetHit?: () => void;
+  onPlayPrCrit?: () => void;
 }
 
 const SET_TYPES: SetType[] = ['N', 'W', 'D', 'F'];
@@ -84,12 +93,25 @@ export function ActiveWorkoutView({
   onSkipRestTimer,
   onToggleSound,
   onOpenPlatesWithWeight,
+  onPlaySetHit,
+  onPlayPrCrit,
 }: ActiveWorkoutViewProps) {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [wakeLockOn, setWakeLockOn] = useState(wakeLockPreferred);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [inspect3DEx, setInspect3DEx] = useState<Exercise | null>(null);
+  const [comboCount, setComboCount] = useState(0);
+  const [bursts, setBursts] = useState<FloatingBurstEvent[]>([]);
+
+  const pushBurst = (label: string, tone: FloatingBurstEvent['tone'] = 'cyan') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setBursts((prev) => [...prev.slice(-2), { id, label, tone }]);
+    setTimeout(() => {
+      setBursts((prev) => prev.filter((b) => b.id !== id));
+    }, 950);
+  };
 
   const wakeLock = useWakeLock(wakeLockOn);
 
@@ -185,17 +207,26 @@ export function ActiveWorkoutView({
 
   return (
     <div className="space-y-4">
+      <ParticleBurstOverlay events={bursts} />
+
       {/* Top Sticky Action Bar */}
       <Card className="sticky top-14 z-20 lg:top-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
-            <input
-              type="text"
-              aria-label="Tên buổi tập"
-              value={activeWorkout.name}
-              onChange={(e) => onUpdateActive({ ...activeWorkout, name: e.target.value })}
-              className="w-full bg-transparent text-lg font-extrabold outline-none focus:underline"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                aria-label="Tên buổi tập"
+                value={activeWorkout.name}
+                onChange={(e) => onUpdateActive({ ...activeWorkout, name: e.target.value })}
+                className="min-w-[160px] flex-1 bg-transparent text-lg font-extrabold outline-none focus:underline"
+              />
+              {comboCount > 0 && (
+                <Badge tone="amber" className="font-display">
+                  <Flame className="h-3 w-3" /> COMBO ×{comboCount}
+                </Badge>
+              )}
+            </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span>Thời gian: {formatDuration(elapsedSec)}</span>
               <span>•</span>
@@ -260,16 +291,19 @@ export function ActiveWorkoutView({
             <Card key={we.id} className="space-y-3">
               {/* Exercise Header */}
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <div className="space-y-1.5">
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                     {ex ? ex.nameVi : we.exerciseId}
                   </h3>
                   {ex && (
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span>{ex.nameEn}</span>
-                      <span>•</span>
-                      <span>{MUSCLE_LABELS_VI[ex.primaryMuscle]}</span>
-                    </div>
+                    <>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">{ex.nameEn}</div>
+                      <MuscleImpactBadges
+                        exercise={ex}
+                        compact
+                        onInspect3D={() => setInspect3DEx(ex)}
+                      />
+                    </>
                   )}
                 </div>
 
@@ -490,6 +524,27 @@ export function ActiveWorkoutView({
                             ),
                           }));
                           if (nextDone) {
+                            const isNewPr =
+                              set.type !== 'W' &&
+                              prevBest1Rm > 0 &&
+                              curEst1Rm > prevBest1Rm + 0.2;
+                            setComboCount((c) => {
+                              const nextCombo = c + 1;
+                              if (isNewPr) {
+                                onPlayPrCrit?.();
+                                pushBurst(`CRIT PR! +50 XP • COMBO ×${nextCombo}`, 'amber');
+                              } else {
+                                onPlaySetHit?.();
+                                const dmg = Math.round(set.weightKg * set.reps);
+                                pushBurst(
+                                  dmg > 0
+                                    ? `-${dmg} BOSS HP • COMBO ×${nextCombo}`
+                                    : `+10 XP • COMBO ×${nextCombo}`,
+                                  'cyan'
+                                );
+                              }
+                              return nextCombo;
+                            });
                             onStartRestTimer(we.restSeconds || 90);
                           }
                         }}
@@ -591,6 +646,33 @@ export function ActiveWorkoutView({
             ))}
           </div>
         </div>
+      </Modal>
+
+      {/* 3D Exercise Muscle Inspector Modal */}
+      <Modal
+        open={inspect3DEx !== null}
+        onClose={() => setInspect3DEx(null)}
+        title={inspect3DEx ? `Giải phẫu 3D: ${inspect3DEx.nameVi}` : ''}
+        subtitle={inspect3DEx?.nameEn}
+      >
+        {inspect3DEx && (
+          <div className="space-y-4">
+            <MuscleAnatomy3D
+              mode="exercise"
+              primaryMuscle={inspect3DEx.primaryMuscle}
+              secondaryMuscles={inspect3DEx.secondaryMuscles}
+              heightClass="h-[320px]"
+            />
+            <MuscleImpactBadges exercise={inspect3DEx} />
+            {inspect3DEx.instructions.length > 0 && (
+              <ol className="list-decimal space-y-1.5 pl-5 text-xs text-slate-600 dark:text-slate-300">
+                {inspect3DEx.instructions.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
       </Modal>
 
       {/* Confirm Discard Modal */}

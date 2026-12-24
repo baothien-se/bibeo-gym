@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { MuscleImpactBadges } from '../../components/shared/MuscleImpactBadges';
 
 interface RoutineBuilderTabProps {
   routines: Routine[];
@@ -134,17 +135,23 @@ export function RoutineBuilderTab({
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs dark:bg-[#0B0F17]">
-                  {r.exercises.map((re, idx) => (
-                    <div key={`${re.exerciseId}-${idx}`} className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium">
-                        {idx + 1}. {exercisesById[re.exerciseId]?.nameVi ?? re.exerciseId}
-                      </span>
-                      <span className="shrink-0 font-semibold text-slate-500">
-                        {re.targetSets}×{re.repRangeMin}-{re.repRangeMax} • {re.restSeconds}s
-                      </span>
-                    </div>
-                  ))}
+                <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-xs dark:bg-[#070C17]">
+                  {r.exercises.map((re, idx) => {
+                    const ex = exercisesById[re.exerciseId];
+                    return (
+                      <div key={`${re.exerciseId}-${idx}`} className="space-y-1 border-b border-slate-200/60 pb-2 last:border-0 last:pb-0 dark:border-slate-800/80">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-bold">
+                            {idx + 1}. {ex?.nameVi ?? re.exerciseId}
+                          </span>
+                          <span className="shrink-0 font-semibold text-cyan-500">
+                            {re.targetSets}×{re.repRangeMin}-{re.repRangeMax} • {re.restSeconds}s
+                          </span>
+                        </div>
+                        {ex && <MuscleImpactBadges exercise={ex} compact />}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

@@ -5,6 +5,7 @@ import type {
   NutritionGoal,
   NutritionLog,
   Sex,
+  UserProfile,
   WeeklyQuestState,
   Workout,
 } from './types';
@@ -388,3 +389,136 @@ export function evaluateWeeklyQuests(
     updatedAt: new Date().toISOString(),
   };
 }
+
+export interface HunterRankInfo {
+  rank: 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'MONARCH';
+  badgeLabel: string;
+  titleVi: string;
+  accentHex: string;
+}
+
+export function getHunterRank(level: number): HunterRankInfo {
+  if (level <= 2) return { rank: 'E', badgeLabel: 'E-RANK', titleVi: 'Thợ Săn Tập Sự', accentHex: '#94A3B8' };
+  if (level <= 4) return { rank: 'D', badgeLabel: 'D-RANK', titleVi: 'Chiến Binh Thép', accentHex: '#10B981' };
+  if (level <= 7) return { rank: 'C', badgeLabel: 'C-RANK', titleVi: 'Kỵ Sĩ Sắt', accentHex: '#38BDF8' };
+  if (level <= 11) return { rank: 'B', badgeLabel: 'B-RANK', titleVi: 'Đấu Sĩ Tinh Anh', accentHex: '#00F0FF' };
+  if (level <= 15) return { rank: 'A', badgeLabel: 'A-RANK', titleVi: 'Chúa Tể Phòng Gym', accentHex: '#A855F7' };
+  if (level <= 20) return { rank: 'S', badgeLabel: 'S-RANK', titleVi: 'Thợ Săn Cấp Quốc Gia', accentHex: '#F59E0B' };
+  return { rank: 'MONARCH', badgeLabel: 'MONARCH', titleVi: 'Quân Vương Bóng Tối', accentHex: '#FF3366' };
+}
+
+export interface RpgAttributes {
+  str: number; // Strength (from Big 5 / 1RM)
+  end: number; // Endurance (from working sets & total volume)
+  vit: number; // Vitality (from hydration & nutrition consistency)
+  foc: number; // Focus / Discipline (from streak weeks & quests)
+  bal: number; // Muscle Balance (from 6-axis radar symmetry)
+}
+
+export function computeRpgAttributes(
+  workouts: Workout[],
+  exercisesById: Record<string, Exercise>,
+  nutritionLogs: NutritionLog[],
+  hydrationLogs: HydrationLog[],
+  profile: UserProfile,
+  bodyWeightKg = 70,
+  now: Date = new Date()
+): RpgAttributes {
+  const valid = workouts.filter((w) => !w.deletedAt);
+  const tiers = evaluateStrengthTiers(valid, exercisesById, bodyWeightKg, profile.sex);
+  const avgRatio =
+    tiers.reduce((s, t) => s + t.bwRatio, 0) / Math.max(1, tiers.length);
+  const str = Math.min(99, Math.max(12, Math.round(12 + avgRatio * 48 + valid.length * 1.2)));
+
+  const totalWorkingSets = valid.reduce(
+    (sum, w) => sum + w.exercises.reduce((s2, we) => s2 + we.sets.filter(isWorkingSet).length, 0),
+    0
+  );
+  const end = Math.min(99, Math.max(10, Math.round(10 + Math.sqrt(totalWorkingSets * 18))));
+
+  const cutoff7 = now.getTime() - 7 * 86400000;
+  const recentHyd = hydrationLogs.filter(
+    (h) => !h.deletedAt && new Date(`${h.date}T12:00:00`).getTime() >= cutoff7 && h.amountMl >= (h.goalMl || 2000) * 0.8
+  ).length;
+  const recentNut = nutritionLogs.filter(
+    (n) =>
+      !n.deletedAt &&
+      new Date(`${n.date}T12:00:00`).getTime() >= cutoff7 &&
+      n.entries.reduce((s, e) => s + e.protein, 0) >= profile.nutritionGoal.protein * 0.8
+  ).length;
+  const vit = Math.min(99, Math.max(15, Math.round(15 + recentHyd * 7 + recentNut * 6)));
+
+  const foc = Math.min(
+    99,
+    Math.max(14, Math.round(14 + profile.rpg.streakWeeks * 9 + profile.rpg.streakShields * 6))
+  );
+
+  const radar = computeMuscleBalanceRadar(valid, exercisesById, now);
+  const activeAxes = radar.filter((r) => r.sets > 0).length;
+  const meanSets = radar.reduce((s, r) => s + r.sets, 0) / 6;
+  const variance =
+    meanSets > 0
+      ? radar.reduce((s, r) => s + Math.abs(r.sets - meanSets), 0) / (6 * meanSets)
+      : 1;
+  const bal = Math.min(
+    99,
+    Math.max(10, Math.round(10 + activeAxes * 11 + Math.max(0, 1 - variance) * 23))
+  );
+
+  return { str, end, vit, foc, bal };
+}
+
+export interface WeeklyBossRaid {
+  weekKey: string;
+  bossName: string;
+  bossTitleVi: string;
+  bossRank: 'C-RANK' | 'B-RANK' | 'A-RANK' | 'S-RANK';
+  maxHpKg: number;
+  damageDealtKg: number;
+  remainingHpKg: number;
+  hpRemainingPct: number;
+  defeated: boolean;
+  rewardXp: number;
+}
+
+const WEEKLY_BOSSES: {
+  bossName: string;
+  bossTitleVi: string;
+  bossRank: WeeklyBossRaid['bossRank'];
+  baseHp: number;
+}[] = [
+  { bossName: 'IRON GOLEM', bossTitleVi: 'Người Khổng Lồ Sắt', bossRank: 'C-RANK', baseHp: 12000 },
+  { bossName: 'SHADOW CERBERUS', bossTitleVi: 'Hắc Khuyển Địa Ngục', bossRank: 'B-RANK', baseHp: 16000 },
+  { bossName: 'CRIMSON BEHEMOTH', bossTitleVi: 'Quái Thú Huyết Thiết', bossRank: 'A-RANK', baseHp: 20000 },
+  { bossName: 'OBSIDIAN TITAN', bossTitleVi: 'Thần Khổng Lồ Hắc Diện', bossRank: 'S-RANK', baseHp: 25000 },
+];
+
+export function computeWeeklyBossRaid(
+  weekKey: string,
+  workoutsInWeek: Workout[],
+  playerLevel: number
+): WeeklyBossRaid {
+  const weekNum = Number.parseInt(weekKey.split('W')[1] ?? '1', 10) || 1;
+  const template = WEEKLY_BOSSES[(weekNum - 1) % WEEKLY_BOSSES.length];
+  const levelScale = 1 + Math.max(0, playerLevel - 1) * 0.08;
+  const maxHpKg = Math.round((template.baseHp * levelScale) / 500) * 500;
+  const damageDealtKg = Math.round(
+    workoutsInWeek.filter((w) => !w.deletedAt).reduce((s, w) => s + w.totalVolumeKg, 0)
+  );
+  const remainingHpKg = Math.max(0, maxHpKg - damageDealtKg);
+  const hpRemainingPct = Math.max(0, Math.min(100, Math.round((remainingHpKg / maxHpKg) * 100)));
+
+  return {
+    weekKey,
+    bossName: template.bossName,
+    bossTitleVi: template.bossTitleVi,
+    bossRank: template.bossRank,
+    maxHpKg,
+    damageDealtKg,
+    remainingHpKg,
+    hpRemainingPct,
+    defeated: remainingHpKg === 0,
+    rewardXp: 300,
+  };
+}
+

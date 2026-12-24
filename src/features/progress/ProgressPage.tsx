@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import type { BodyMetric, Exercise, NutritionGoal, UserProfile, Workout } from '../../domain/types';
+import type {
+  BodyMetric,
+  Exercise,
+  NutritionGoal,
+  Routine,
+  RoutineExercise,
+  UserProfile,
+  WeeklySchedule,
+  Workout,
+} from '../../domain/types';
 import { StrengthAnalyticsTab } from './StrengthAnalyticsTab';
 import { WorkoutCalendarTab } from './WorkoutCalendarTab';
 import { BodyMetricsTab } from './BodyMetricsTab';
@@ -7,9 +16,12 @@ import { BodyMetricsTab } from './BodyMetricsTab';
 interface ProgressPageProps {
   profile: UserProfile;
   exercises: Exercise[];
+  routines: Routine[];
+  schedule: WeeklySchedule;
   workouts: Workout[];
   bodyMetrics: BodyMetric[];
   onDeleteWorkout: (id: string) => void;
+  onStartDayWorkout: (title: string, routineId: string | null, items: RoutineExercise[]) => void;
   onSaveBodyMetric: (metric: Omit<BodyMetric, 'updatedAt'>) => void;
   onDeleteBodyMetric: (id: string) => void;
   onApplyNutritionGoal: (goal: NutritionGoal) => void;
@@ -18,9 +30,12 @@ interface ProgressPageProps {
 export function ProgressPage({
   profile,
   exercises,
+  routines,
+  schedule,
   workouts,
   bodyMetrics,
   onDeleteWorkout,
+  onStartDayWorkout,
   onSaveBodyMetric,
   onDeleteBodyMetric,
   onApplyNutritionGoal,
@@ -71,8 +86,11 @@ export function ProgressPage({
         <WorkoutCalendarTab
           workouts={workouts}
           exercises={exercises}
+          routines={routines}
+          schedule={schedule}
           unit={profile.unit}
           onDeleteWorkout={onDeleteWorkout}
+          onStartDayWorkout={onStartDayWorkout}
         />
       )}
       {subTab === 'body' && (

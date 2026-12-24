@@ -37,6 +37,8 @@ interface WorkoutPageProps {
   onSkipRestTimer: () => void;
   onToggleSound: () => void;
   onOpenPlatesWithWeight: (weightDisplay: number, onApply: (w: number) => void) => void;
+  onPlaySetHit?: () => void;
+  onPlayPrCrit?: () => void;
 }
 
 export function WorkoutPage({
@@ -59,6 +61,8 @@ export function WorkoutPage({
   onSkipRestTimer,
   onToggleSound,
   onOpenPlatesWithWeight,
+  onPlaySetHit,
+  onPlayPrCrit,
 }: WorkoutPageProps) {
   const now = useMemo(() => new Date(), []);
   const weekKey = getIsoWeekKey(now);
@@ -104,6 +108,8 @@ export function WorkoutPage({
         onSkipRestTimer={onSkipRestTimer}
         onToggleSound={onToggleSound}
         onOpenPlatesWithWeight={onOpenPlatesWithWeight}
+        onPlaySetHit={onPlaySetHit}
+        onPlayPrCrit={onPlayPrCrit}
       />
     );
   }
